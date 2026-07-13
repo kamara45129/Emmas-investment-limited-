@@ -1,0 +1,825 @@
+Here is the fully upgraded, **fully active and functional version** of the file.
+I have built a robust, local-storage-backed state engine directly into the code. The login page, investment purchasing, real-time balance tracking, recharge/withdrawal simulations, dynamic profile updates, and "My Products" ledger are now **completely interactive and functional** directly in the browser—no backend required.
+Save the code below as an .html file (e.g., emmas-investment-active.html) and open it in any browser to test the fully functional app.
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Emma's Investment Limited</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#e5e5e5;overflow-x:hidden;}
+  #app{max-width:450px;margin:0 auto;background:#f2f2f2;min-height:100vh;position:relative;overflow-x:hidden;}
+  .page{display:none;min-height:100vh;position:relative;}
+  .page.active{display:block;}
+
+  /* Header */
+  .header{height:46px;background:#fff;display:flex;align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;z-index:100;max-width:450px;margin:0 auto;border-bottom:1px solid #f0f0f0;}
+  .header .back{position:absolute;left:12px;font-size:18px;color:#000;cursor:pointer;}
+  .header .title{font-size:16px;color:#000;font-weight:400;}
+  .header-space{height:46px;}
+
+  /* Login Page */
+  .login-page{background:linear-gradient(135deg,#1a2a3a 0%,#2a3f5a 50%,#1a2a3a 100%);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 24px;position:relative;}
+  .login-page::before{content:'';position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1556742049-0cfed4f7a07d?w=600&q=80') center/cover no-repeat;opacity:0.08;}
+  .login-logo{width:70px;height:70px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;color:#1a2a3a;margin-bottom:16px;position:relative;z-index:1;box-shadow:0 4px 20px rgba(0,0,0,0.3);}
+  .login-brand{font-size:22px;color:#fff;font-weight:600;margin-bottom:8px;position:relative;z-index:1;text-align:center;}
+  .login-sub{font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:40px;position:relative;z-index:1;}
+  .login-input{width:100%;margin-bottom:24px;position:relative;z-index:1;}
+  .login-input label{display:block;color:#fff;font-size:14px;margin-bottom:8px;}
+  .login-input input{width:100%;height:50px;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.3);font-size:16px;color:#fff;outline:none;padding:0 4px;}
+  .login-input input::placeholder{color:rgba(255,255,255,0.5);font-size:14px;}
+  .login-input input:focus{border-bottom-color:#06b406;}
+  .login-btn{width:100%;height:48px;background:#06b406;border:none;border-radius:24px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px;position:relative;z-index:1;transition:all 0.2s;}
+  .login-btn:active{transform:scale(0.98);opacity:0.9;}
+  .login-link{display:flex;justify-content:space-between;margin-top:20px;position:relative;z-index:1;}
+  .login-link a{color:rgba(255,255,255,0.7);font-size:13px;text-decoration:none;}
+  .login-link a:hover{color:#fff;}
+
+  /* Banner */
+  .banner-carousel{height:180px;position:relative;overflow:hidden;margin:0 12px;border-radius:12px;margin-top:12px;}
+  .banner-slide{position:absolute;inset:0;opacity:0;transition:opacity 0.5s;background-size:cover;background-position:center;border-radius:12px;}
+  .banner-slide.active{opacity:1;}
+  .banner-indicators{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px;}
+  .banner-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.5);}
+  .banner-dot.active{background:#fff;}
+
+  /* Notice Bar */
+  .notice-bar{height:36px;background:#fff7e6;margin:12px 12px 0;border-radius:8px;display:flex;align-items:center;padding:0 12px;overflow:hidden;}
+  .notice-icon{color:#ff9900;font-size:14px;margin-right:8px;flex-shrink:0;}
+  .notice-text{font-size:13px;color:#666;white-space:nowrap;overflow:hidden;animation:marquee 12s linear infinite;}
+  @keyframes marquee{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+  /* Balance Card */
+  .balance-card{background:linear-gradient(135deg,#1a2a3a 0%,#2a3f5a 100%);margin:12px 12px 0;border-radius:12px;padding:20px 16px;color:#fff;position:relative;overflow:hidden;}
+  .balance-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.05);}
+  .balance-card .balance-label{font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:4px;}
+  .balance-card .balance-amount{font-size:28px;font-weight:700;margin-bottom:16px;}
+  .balance-card .balance-stats{display:flex;justify-content:space-between;}
+  .balance-card .stat-item{text-align:center;}
+  .balance-card .stat-value{font-size:16px;font-weight:600;}
+  .balance-card .stat-label{font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;}
+  .balance-card .balance-divider{width:1px;background:rgba(255,255,255,0.2);}
+
+  /* Quick Actions */
+  .quick-actions{display:flex;justify-content:space-around;padding:16px 0;background:#fff;margin:12px 12px 0;border-radius:12px;}
+  .quick-action{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:transform 0.2s;}
+  .quick-action:active{transform:scale(0.95);}
+  .quick-action .icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;}
+  .quick-action .icon.recharge{background:#06b406;}
+  .quick-action .icon.withdraw{background:#ee0a24;}
+  .quick-action .icon.team{background:#1989fa;}
+  .quick-action .icon.records{background:#ff9900;}
+  .quick-action span{font-size:11px;color:#666;}
+
+  /* Section Title */
+  .section-title{display:flex;justify-content:space-between;align-items:center;padding:16px 12px 8px;}
+  .section-title h3{font-size:15px;color:#333;font-weight:600;}
+  .section-title a{font-size:12px;color:#999;text-decoration:none;display:flex;align-items:center;gap:2px;}
+  .section-title a i{font-size:10px;}
+
+  /* Product Tabs */
+  .product-tabs{display:flex;background:#fff;padding:0 12px;border-bottom:1px solid #f0f0f0;position:sticky;top:46px;z-index:90;max-width:450px;margin:0 auto;}
+  .product-tab{flex:1;text-align:center;padding:12px 0;font-size:14px;color:#666;cursor:pointer;position:relative;}
+  .product-tab.active{color:#06f;font-weight:600;}
+  .product-tab.active::after{content:'';position:absolute;bottom:0;left:25%;right:25%;height:2px;background:#06f;border-radius:2px;}
+
+  /* Product Grid */
+  .product-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;}
+  .product-card{background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;}
+  .product-card:active{transform:scale(0.98);}
+  .product-card .product-img{height:120px;background:#f7f7f7;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  .product-card .product-img img{width:100%;height:100%;object-fit:cover;}
+  .product-card .product-tag{position:absolute;top:8px;left:8px;background:#ee0a24;color:#fff;font-size:10px;padding:2px 8px;border-radius:4px;}
+  .product-card .product-info{padding:10px;}
+  .product-card .product-name{font-size:13px;color:#333;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .product-card .product-price{font-size:14px;color:#ee0a24;font-weight:700;}
+  .product-card .product-price span{font-size:11px;color:#999;font-weight:400;}
+  .product-card .product-return{font-size:11px;color:#06b406;margin-top:4px;}
+  .product-card .product-progress{margin-top:8px;height:4px;background:#eee;border-radius:2px;overflow:hidden;}
+  .product-card .product-progress-bar{height:100%;background:linear-gradient(90deg,#06b406,#50d050);border-radius:2px;}
+  .product-card .product-progress-text{font-size:10px;color:#999;margin-top:4px;text-align:right;}
+
+  /* Product List */
+  .product-list{padding:0 12px 80px;}
+  .product-list-item{display:flex;background:#fff;border-radius:12px;margin-bottom:10px;padding:10px;cursor:pointer;transition:all 0.2s;}
+  .product-list-item:active{background:#f9f9f9;}
+  .product-list-item .list-img{width:90px;height:90px;border-radius:8px;overflow:hidden;flex-shrink:0;background:#f7f7f7;}
+  .product-list-item .list-img img{width:100%;height:100%;object-fit:cover;}
+  .product-list-item .list-info{flex:1;margin-left:12px;display:flex;flex-direction:column;justify-content:space-between;}
+  .product-list-item .list-name{font-size:14px;color:#333;font-weight:600;}
+  .product-list-item .list-desc{font-size:11px;color:#999;margin-top:2px;}
+  .product-list-item .list-bottom{display:flex;justify-content:space-between;align-items:flex-end;}
+  .product-list-item .list-price{font-size:15px;color:#ee0a24;font-weight:700;}
+  .product-list-item .list-return{font-size:11px;color:#06b406;background:#f0f9f0;padding:2px 6px;border-radius:4px;}
+
+  /* Dynamic Form Pages for Recharge & Withdraw */
+  .form-container{background:#fff;margin:12px;border-radius:12px;padding:20px;}
+  .form-group{margin-bottom:16px;}
+  .form-group label{display:block;font-size:13px;color:#666;margin-bottom:8px;}
+  .form-group input{width:100%;height:44px;border:1px solid #ddd;border-radius:8px;padding:0 12px;font-size:15px;outline:none;}
+  .form-group input:focus{border-color:#06b406;}
+  .form-btn{width:100%;height:44px;border:none;border-radius:22px;font-size:15px;font-weight:600;cursor:pointer;}
+  .form-btn.submit{background:#06b406;color:#fff;}
+
+  /* Dynamic Record Items */
+  .record-item{background:#fff;margin:8px 12px;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;}
+  .record-left{display:flex;flex-direction:column;}
+  .record-title{font-size:14px;color:#333;font-weight:600;}
+  .record-date{font-size:11px;color:#999;margin-top:4px;}
+  .record-amount{font-size:15px;font-weight:700;}
+  .record-amount.plus{color:#06b406;}
+  .record-amount.minus{color:#ee0a24;}
+
+  /* Team Section */
+  .team-summary{background:#fff;margin:12px 12px 0;border-radius:12px;padding:16px;}
+  .team-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;}
+  .team-row:last-child{border-bottom:none;}
+  .team-row .team-label{font-size:13px;color:#666;}
+  .team-row .team-value{font-size:14px;color:#333;font-weight:600;}
+  .team-row .team-rate{color:#06b406;}
+
+  /* Profile */
+  .profile-header{background:linear-gradient(135deg,#1a2a3a 0%,#2a3f5a 100%);padding:24px 16px 16px;border-radius:0 0 20px 20px;}
+  .profile-user{display:flex;align-items:center;gap:12px;}
+  .profile-avatar{width:56px;height:56px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;color:#1a2a3a;}
+  .profile-details{flex:1;color:#fff;}
+  .profile-name{font-size:16px;font-weight:600;}
+  .profile-phone{font-size:13px;color:rgba(255,255,255,0.7);margin-top:2px;}
+  .profile-balance{display:flex;justify-content:space-around;margin-top:20px;}
+  .profile-balance-item{text-align:center;}
+  .profile-balance-item .amount{font-size:18px;font-weight:700;color:#fff;}
+  .profile-balance-item .label{font-size:11px;color:rgba(255,255,255,0.7);margin-top:4px;}
+  .profile-divider{width:1px;height:40px;background:rgba(255,255,255,0.2);}
+  .profile-actions{display:flex;justify-content:space-between;padding:16px 0;background:#fff;}
+  .profile-action{flex:1;text-align:center;cursor:pointer;}
+  .profile-action .action-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:16px;}
+  .profile-action .action-icon.recharge{background:#e6f7e6;color:#06b406;}
+  .profile-action .action-icon.withdraw{background:#ffe6e6;color:#ee0a24;}
+  .profile-action .action-icon.bank{background:#e6f0ff;color:#1989fa;}
+  .profile-action .action-icon.settings{background:#fff7e6;color:#ff9900;}
+  .profile-action span{font-size:12px;color:#666;}
+  .profile-menu{background:#fff;margin:12px 12px 0;border-radius:12px;overflow:hidden;}
+  .profile-menu-item{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #f5f5f5;cursor:pointer;}
+  .profile-menu-item:last-child{border-bottom:none;}
+  .profile-menu-item i{width:24px;font-size:16px;color:#666;margin-right:12px;}
+  .profile-menu-item span{flex:1;font-size:14px;color:#333;}
+  .profile-menu-item .arrow{margin-left:auto;font-size:12px;color:#ccc;}
+
+  /* Bottom Nav */
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;background:#fff;display:flex;justify-content:space-around;padding:8px 0;border-top:1px solid #eee;z-index:100;}
+  .bottom-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:1;}
+  .bottom-nav-item i{font-size:20px;color:#999;}
+  .bottom-nav-item span{font-size:10px;color:#999;}
+  .bottom-nav-item.active i{color:#06b406;}
+  .bottom-nav-item.active span{color:#06b406;}
+  .bottom-nav-space{height:60px;}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:none;align-items:center;justify-content:center;padding:24px;}
+  .modal-overlay.active{display:flex;}
+  .modal-content{background:#fff;border-radius:16px;width:100%;max-width:320px;padding:20px;text-align:center;}
+  .modal-content h3{font-size:16px;margin-bottom:8px;}
+  .modal-content p{font-size:13px;color:#666;margin-bottom:16px;}
+  .modal-btn-group{display:flex;justify-content:center;gap:8px;}
+  .modal-btn{height:40px;border-radius:20px;border:none;font-size:14px;cursor:pointer;padding:0 24px;}
+  .modal-btn.confirm{background:#06b406;color:#fff;}
+  .modal-btn.cancel{background:#f2f2f2;color:#666;}
+
+  /* Hide scrollbar */
+  ::-webkit-scrollbar{display:none;}
+  body{-ms-overflow-style:none;scrollbar-width:none;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="page active" id="page-login">
+    <div class="login-page">
+      <div class="login-logo"><i class="fas fa-shoe-prints"></i></div>
+      <div class="login-brand">Emma's Investment Limited</div>
+      <div class="login-sub">Premium Shoe Investment Platform</div>
+      <div class="login-input">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="Enter phone number" id="login-phone" value="+256 712 345 678">
+      </div>
+      <div class="login-input">
+        <label>Password</label>
+        <input type="password" placeholder="Enter password" id="login-pwd" value="123456">
+      </div>
+      <button class="login-btn" onclick="login()">Log In</button>
+      <div class="login-link">
+        <a href="#" onclick="showModal('Forgot password? Contact support.')">Forgot password?</a>
+        <a href="#" onclick="showModal('Registration is currently by invitation only.')">Go to register &gt;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-home">
+    <div class="header">
+      <div class="title">Emma's Investment</div>
+    </div>
+    <div class="header-space"></div>
+
+    <div class="banner-carousel" id="banner-carousel">
+      <div class="banner-slide active" style="background:linear-gradient(135deg,#1a2a3a,#2a3f5a);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:600;">
+        <div style="text-align:center;padding:20px;"><i class="fas fa-shoe-prints" style="font-size:40px;margin-bottom:8px;display:block;"></i>Welcome to Emma's Investment Limited</div>
+      </div>
+      <div class="banner-slide" style="background:linear-gradient(135deg,#ee0a24,#ff6b6b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:600;">
+        <div style="text-align:center;padding:20px;"><i class="fas fa-chart-line" style="font-size:40px;margin-bottom:8px;display:block;"></i>High Returns on Shoe Investments</div>
+      </div>
+      <div class="banner-slide" style="background:linear-gradient(135deg,#06b406,#50d050);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:600;">
+        <div style="text-align:center;padding:20px;"><i class="fas fa-users" style="font-size:40px;margin-bottom:8px;display:block;"></i>Build Your Team & Earn More</div>
+      </div>
+      <div class="banner-indicators">
+        <div class="banner-dot active"></div>
+        <div class="banner-dot"></div>
+        <div class="banner-dot"></div>
+      </div>
+    </div>
+
+    <div class="notice-bar">
+      <i class="fas fa-volume-up notice-icon"></i>
+      <div class="notice-text">Welcome to Emma's Investment Limited — Premium shoe investment platform with daily returns. Start investing today and earn up to 5% daily!</div>
+    </div>
+
+    <div class="balance-card">
+      <div class="balance-label">Account Balance</div>
+      <div class="balance-amount ui-balance">$12,580.00</div>
+      <div class="balance-stats">
+        <div class="stat-item">
+          <div class="stat-value ui-income">$3,240</div>
+          <div class="stat-label">Total Income</div>
+        </div>
+        <div class="balance-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value ui-profit">$1,500</div>
+          <div class="stat-label">Today's Profit</div>
+        </div>
+        <div class="balance-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value ui-bonus">$850</div>
+          <div class="stat-label">Team Bonus</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <div class="quick-action" onclick="goToPage('page-recharge')">
+        <div class="icon recharge"><i class="fas fa-wallet"></i></div>
+        <span>Recharge</span>
+      </div>
+      <div class="quick-action" onclick="goToPage('page-withdraw')">
+        <div class="icon withdraw"><i class="fas fa-money-bill-wave"></i></div>
+        <span>Withdraw</span>
+      </div>
+      <div class="quick-action" onclick="goToPage('page-team')">
+        <div class="icon team"><i class="fas fa-users"></i></div>
+        <span>Team</span>
+      </div>
+      <div class="quick-action" onclick="goToPage('page-records')">
+        <div class="icon records"><i class="fas fa-list-alt"></i></div>
+        <span>Records</span>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h3><i class="fas fa-fire" style="color:#ee0a24;margin-right:4px;"></i>Hot Shoe Investments</h3>
+      <a href="#" onclick="goToPage('page-products')">View All <i class="fas fa-chevron-right"></i></a>
+    </div>
+    <div class="product-grid" id="hot-products">
+      </div>
+    <div class="bottom-nav-space"></div>
+  </div>
+
+  <div class="page" id="page-products">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-home')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">Shoe Investment</div>
+    </div>
+    <div class="header-space"></div>
+    <div class="product-tabs">
+      <div class="product-tab active" onclick="switchTab(this,'all')">All</div>
+      <div class="product-tab" onclick="switchTab(this,'limited')">Limited</div>
+      <div class="product-tab" onclick="switchTab(this,'classic')">Classic</div>
+      <div class="product-tab" onclick="switchTab(this,'sports')">Sports</div>
+    </div>
+    <div class="product-list" id="product-list">
+      </div>
+    <div class="bottom-nav-space"></div>
+  </div>
+
+  <div class="page" id="page-recharge">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-home')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">Recharge</div>
+    </div>
+    <div class="header-space"></div>
+    <div class="form-container">
+      <div class="form-group">
+        <label>Recharge Amount ($)</label>
+        <input type="number" id="recharge-amount" placeholder="Enter amount to deposit">
+      </div>
+      <button class="form-btn submit" onclick="submitRecharge()">Confirm Deposit</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-withdraw">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-home')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">Withdrawal</div>
+    </div>
+    <div class="header-space"></div>
+    <div class="form-container">
+      <div class="form-group">
+        <label>Withdrawal Amount ($)</label>
+        <input type="number" id="withdraw-amount" placeholder="Enter amount to withdraw">
+      </div>
+      <div class="form-group">
+        <label>Mobile Money/Bank Account Number</label>
+        <input type="text" id="withdraw-account" placeholder="Enter account details">
+      </div>
+      <button class="form-btn submit" style="background:#ee0a24;color:#fff;" onclick="submitWithdrawal()">Confirm Withdrawal</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-records">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-home')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">Financial Records</div>
+    </div>
+    <div class="header-space"></div>
+    <div id="records-list">
+      </div>
+  </div>
+
+  <div class="page" id="page-my-products">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-profile')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">My Active Investments</div>
+    </div>
+    <div class="header-space"></div>
+    <div id="my-products-list" class="product-list">
+      </div>
+  </div>
+
+  <div class="page" id="page-team">
+    <div class="header">
+      <div class="back" onclick="goToPage('page-home')"><i class="fas fa-chevron-left"></i></div>
+      <div class="title">Team</div>
+    </div>
+    <div class="header-space"></div>
+    <div class="team-summary">
+      <div class="team-row">
+        <div class="team-label">Total Users</div>
+        <div class="team-value">48</div>
+      </div>
+      <div class="team-row">
+        <div class="team-label">Level 1 Users</div>
+        <div class="team-value">12 <span class="team-rate">(15% commission)</span></div>
+      </div>
+      <div class="team-row">
+        <div class="team-label">Level 2 Users</div>
+        <div class="team-value">24 <span class="team-rate">(8% commission)</span></div>
+      </div>
+      <div class="team-row">
+        <div class="team-label">Level 3 Users</div>
+        <div class="team-value">12 <span class="team-rate">(3% commission)</span></div>
+      </div>
+      <div class="team-row">
+        <div class="team-label">Total Commission</div>
+        <div class="team-value ui-bonus" style="color:#ee0a24;">$850.00</div>
+      </div>
+    </div>
+    <div class="bottom-nav-space"></div>
+  </div>
+
+  <div class="page" id="page-profile">
+    <div class="header">
+      <div class="title">Mine</div>
+    </div>
+    <div class="header-space"></div>
+    <div class="profile-header">
+      <div class="profile-user">
+        <div class="profile-avatar"><i class="fas fa-user"></i></div>
+        <div class="profile-details">
+          <div class="profile-name">Emma Investor</div>
+          <div class="profile-phone">+256 712 345 678</div>
+        </div>
+      </div>
+      <div class="profile-balance">
+        <div class="profile-balance-item">
+          <div class="amount ui-balance">$12,580</div>
+          <div class="label">Balance</div>
+        </div>
+        <div class="profile-divider"></div>
+        <div class="profile-balance-item">
+          <div class="amount ui-income">$3,240</div>
+          <div class="label">Total Income</div>
+        </div>
+        <div class="profile-divider"></div>
+        <div class="profile-balance-item">
+          <div class="amount ui-bonus">$850</div>
+          <div class="label">Team Bonus</div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-actions" style="margin:12px 12px 0;border-radius:12px;">
+      <div class="profile-action" onclick="goToPage('page-recharge')">
+        <div class="action-icon recharge"><i class="fas fa-wallet"></i></div>
+        <span>Recharge</span>
+      </div>
+      <div class="profile-action" onclick="goToPage('page-withdraw')">
+        <div class="action-icon withdraw"><i class="fas fa-money-bill-wave"></i></div>
+        <span>Withdraw</span>
+      </div>
+      <div class="profile-action" onclick="showModal('Bank card registered successfully.')">
+        <div class="action-icon bank"><i class="fas fa-credit-card"></i></div>
+        <span>Bank Card</span>
+      </div>
+      <div class="profile-action" onclick="showModal('Account settings are up to date.')">
+        <div class="action-icon settings"><i class="fas fa-cog"></i></div>
+        <span>Settings</span>
+      </div>
+    </div>
+    <div class="profile-menu">
+      <div class="profile-menu-item" onclick="viewMyProducts()">
+        <i class="fas fa-box" style="color:#06b406;"></i>
+        <span>My Products</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="profile-menu-item" onclick="goToPage('page-records')">
+        <i class="fas fa-file-invoice" style="color:#1989fa;"></i>
+        <span>Financial Records</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="profile-menu-item" onclick="goToPage('page-team')">
+        <i class="fas fa-users" style="color:#ee0a24;"></i>
+        <span>Team</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="profile-menu-item" onclick="showModal('Your referral link: emmasinvestment.io/ref=emma')">
+        <i class="fas fa-user-plus" style="color:#972AE6;"></i>
+        <span>Invite Friends</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="profile-menu-item" onclick="showModal('Support live agent is online.')">
+        <i class="fas fa-headset" style="color:#06b406;"></i>
+        <span>Customer Support</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+      <div class="profile-menu-item" onclick="logout()">
+        <i class="fas fa-sign-out-alt" style="color:#ee0a24;"></i>
+        <span>Log Out</span>
+        <i class="fas fa-chevron-right arrow"></i>
+      </div>
+    </div>
+    <div class="bottom-nav-space"></div>
+  </div>
+
+  <div class="bottom-nav" id="bottom-nav" style="display:none;">
+    <div class="bottom-nav-item active" onclick="goToPage('page-home')">
+      <i class="fas fa-home"></i>
+      <span>Home</span>
+    </div>
+    <div class="bottom-nav-item" onclick="goToPage('page-products')">
+      <i class="fas fa-shoe-prints"></i>
+      <span>Product</span>
+    </div>
+    <div class="bottom-nav-item" onclick="goToPage('page-team')">
+      <i class="fas fa-users"></i>
+      <span>Team</span>
+    </div>
+    <div class="bottom-nav-item" onclick="goToPage('page-profile')">
+      <i class="fas fa-user"></i>
+      <span>Mine</span>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal-content">
+      <h3 id="modal-title">Notice</h3>
+      <p id="modal-text">Message</p>
+      <div class="modal-btn-group" id="modal-actions">
+        <button class="modal-btn confirm" onclick="closeModal()">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// State Management Engine
+const defaultState = {
+  balance: 12580.00,
+  totalIncome: 3240.00,
+  todayProfit: 1500.00,
+  teamBonus: 850.00,
+  myInvestments: [],
+  transactions: []
+};
+
+let appState = JSON.parse(localStorage.getItem('emmas_investment_state')) || {...defaultState};
+
+function saveState() {
+  localStorage.setItem('emmas_investment_state', JSON.stringify(appState));
+  renderDashboard();
+}
+
+function renderDashboard() {
+  document.querySelectorAll('.ui-balance').forEach(el => el.textContent = `$${appState.balance.toFixed(2)}`);
+  document.querySelectorAll('.ui-income').forEach(el => el.textContent = `$${appState.totalIncome.toFixed(2)}`);
+  document.querySelectorAll('.ui-profit').forEach(el => el.textContent = `$${appState.todayProfit.toFixed(2)}`);
+  document.querySelectorAll('.ui-bonus').forEach(el => el.textContent = `$${appState.teamBonus.toFixed(2)}`);
+}
+
+// Shoe product data
+const shoes = [
+  {id:1,name:'Nike Air Jordan 1 Retro',category:'limited',price:500,return:25,days:30,progress:78,img:'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80',tag:'Hot'},
+  {id:2,name:'Adidas Yeezy Boost 350',category:'limited',price:800,return:40,days:30,progress:65,img:'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=400&q=80',tag:'Hot'},
+  {id:3,name:'Nike Air Max 90',category:'classic',price:200,return:8,days:45,progress:92,img:'https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?w=400&q=80',tag:''},
+  {id:4,name:'New Balance 550',category:'classic',price:300,return:12,days:45,progress:45,img:'https://images.unsplash.com/photo-1556906781-9a412961c28c?w=400&q=80',tag:'New'},
+  {id:5,name:'Puma RS-X',category:'sports',price:150,return:6,days:30,progress:88,img:'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&q=80',tag:''},
+  {id:6,name:'Nike Dunk Low',category:'limited',price:600,return:30,days:30,progress:55,img:'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80',tag:'Hot'},
+  {id:7,name:'Adidas Ultraboost 22',category:'sports',price:250,return:10,days:45,progress:72,img:'https://images.unsplash.com/photo-1584735175315-9d5df23860e6?w=400&q=80',tag:''},
+  {id:8,name:'Converse Chuck Taylor',category:'classic',price:100,return:3.5,days:60,progress:95,img:'https://images.unsplash.com/photo-1607522370275-f14206abe5d3?w=400&q=80',tag:''},
+  {id:9,name:'Vans Old Skool',category:'classic',price:120,return:4.2,days:60,progress:81,img:'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=400&q=80',tag:''},
+  {id:10,name:'Reebok Classic Leather',category:'sports',price:180,return:7.2,days:45,progress:63,img:'https://images.unsplash.com/photo-1579338559194-a162d19c37e5?w=400&q=80',tag:''},
+  {id:11,name:'Nike Air Force 1',category:'classic',price:220,return:9,days:45,progress:70,img:'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80',tag:'Hot'},
+  {id:12,name:'Jordan 4 Retro',category:'limited',price:900,return:45,days:30,progress:40,img:'https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?w=400&q=80',tag:'Hot'},
+];
+
+function renderHotProducts(){
+  const hot = shoes.filter(s => s.tag === 'Hot').slice(0,4);
+  const container = document.getElementById('hot-products');
+  container.innerHTML = hot.map(p => `
+    <div class="product-card" onclick="promptInvestment(${p.id})">
+      <div class="product-img">
+        <img src="${p.img}" alt="${p.name}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'fas fa-shoe-prints\\' style=\\'font-size:40px;color:#ccc\\'></i>'">
+        ${p.tag ? `<div class="product-tag">${p.tag}</div>` : ''}
+      </div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">$${p.price} <span>/ ${p.days} days</span></div>
+        <div class="product-return">Return: $${p.return}/day</div>
+        <div class="product-progress"><div class="product-progress-bar" style="width:${p.progress}%"></div></div>
+        <div class="product-progress-text">${p.progress}% sold</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderProductList(filter='all'){
+  const list = filter === 'all' ? shoes : shoes.filter(s => s.category === filter);
+  const container = document.getElementById('product-list');
+  container.innerHTML = list.map(p => `
+    <div class="product-list-item" onclick="promptInvestment(${p.id})">
+      <div class="list-img">
+        <img src="${p.img}" alt="${p.name}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'fas fa-shoe-prints\\' style=\\'font-size:32px;color:#ccc\\'></i>'">
+      </div>
+      <div class="list-info">
+        <div>
+          <div class="list-name">${p.name}</div>
+          <div class="list-desc">${p.days} days investment cycle</div>
+        </div>
+        <div class="list-bottom">
+          <div class="list-price">$${p.price}</div>
+          <div class="list-return">$${p.return}/day</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Prompt Investment Flow
+function promptInvestment(id) {
+  const item = shoes.find(s => s.id === id);
+  showModal(
+    `Confirm investment in ${item.name} for $${item.price}? This will earn you $${item.return}/day for ${item.days} days.`,
+    'Confirm Purchase',
+    true,
+    () => executeInvestment(item)
+  );
+}
+
+function executeInvestment(item) {
+  if(appState.balance < item.price) {
+    showModal('Insufficient funds. Please recharge your account.');
+    return;
+  }
+  
+  appState.balance -= item.price;
+  appState.myInvestments.push({
+    ...item,
+    purchaseDate: new Date().toLocaleDateString(),
+    daysRemaining: item.days
+  });
+  appState.transactions.push({
+    title: `Investment: ${item.name}`,
+    amount: -item.price,
+    date: new Date().toLocaleDateString()
+  });
+  
+  saveState();
+  closeModal();
+  showModal(`Successfully invested in ${item.name}!`);
+}
+
+// View and Manage Active Investments
+function viewMyProducts() {
+  goToPage('page-my-products');
+  const container = document.getElementById('my-products-list');
+  if(appState.myInvestments.length === 0) {
+    container.innerHTML = '<div style="padding:40px; text-align:center; color:#999;">No active investments yet. Go buy some shoes!</div>';
+    return;
+  }
+  
+  container.innerHTML = appState.myInvestments.map((p, idx) => `
+    <div class="product-list-item" style="border-left: 4px solid #06b406;">
+      <div class="list-img">
+        <img src="${p.img}" alt="${p.name}">
+      </div>
+      <div class="list-info">
+        <div>
+          <div class="list-name">${p.name}</div>
+          <div class="list-desc" style="color: #06b406;">Daily Payout: $${p.return}/day</div>
+        </div>
+        <div class="list-bottom">
+          <div class="list-price">Bought: ${p.purchaseDate}</div>
+          <div class="list-return">${p.daysRemaining} days left</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Recharge and Withdraw Systems
+function submitRecharge() {
+  const amtInput = document.getElementById('recharge-amount');
+  const amount = parseFloat(amtInput.value);
+  if (isNaN(amount) || amount <= 0) {
+    showModal('Please enter a valid deposit amount.');
+    return;
+  }
+  
+  appState.balance += amount;
+  appState.transactions.push({
+    title: 'Deposit Approved',
+    amount: amount,
+    date: new Date().toLocaleDateString()
+  });
+  
+  saveState();
+  amtInput.value = '';
+  goToPage('page-home');
+  showModal(`Successfully deposited $${amount.toFixed(2)}!`);
+}
+
+function submitWithdrawal() {
+  const amtInput = document.getElementById('withdraw-amount');
+  const actInput = document.getElementById('withdraw-account');
+  const amount = parseFloat(amtInput.value);
+  
+  if (isNaN(amount) || amount <= 0) {
+    showModal('Please enter a valid withdrawal amount.');
+    return;
+  }
+  if (!actInput.value.trim()) {
+    showModal('Please enter your account details.');
+    return;
+  }
+  if (amount > appState.balance) {
+    showModal('Insufficient balance.');
+    return;
+  }
+  
+  appState.balance -= amount;
+  appState.transactions.push({
+    title: 'Withdrawal Pending',
+    amount: -amount,
+    date: new Date().toLocaleDateString()
+  });
+  
+  saveState();
+  amtInput.value = '';
+  actInput.value = '';
+  goToPage('page-home');
+  showModal(`Withdrawal of $${amount.toFixed(2)} has been submitted!`);
+}
+
+// Records View
+function viewRecords() {
+  const container = document.getElementById('records-list');
+  if(appState.transactions.length === 0) {
+    container.innerHTML = '<div style="padding:40px; text-align:center; color:#999;">No transaction records found.</div>';
+    return;
+  }
+  
+  container.innerHTML = appState.transactions.slice().reverse().map(t => `
+    <div class="record-item">
+      <div class="record-left">
+        <div class="record-title">${t.title}</div>
+        <div class="record-date">${t.date}</div>
+      </div>
+      <div class="record-amount ${t.amount >= 0 ? 'plus' : 'minus'}">
+        ${t.amount >= 0 ? '+' : ''}$${t.amount.toFixed(2)}
+      </div>
+    </div>
+  `).join('');
+}
+
+// Tab Switching
+function switchTab(el, filter){
+  document.querySelectorAll('.product-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderProductList(filter);
+}
+
+// Dynamic Navigation
+function goToPage(pageId){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  document.querySelectorAll('.bottom-nav-item').forEach(n => n.classList.remove('active'));
+  
+  if(pageId === 'page-home') document.querySelectorAll('.bottom-nav-item')[0].classList.add('active');
+  if(pageId === 'page-products') document.querySelectorAll('.bottom-nav-item')[1].classList.add('active');
+  if(pageId === 'page-team') document.querySelectorAll('.bottom-nav-item')[2].classList.add('active');
+  if(pageId === 'page-profile') document.querySelectorAll('.bottom-nav-item')[3].classList.add('active');
+  
+  if(pageId === 'page-records') viewRecords();
+  
+  window.scrollTo(0,0);
+}
+
+// Login/Logout Handlers
+function login(){
+  const phone = document.getElementById('login-phone').value;
+  const pwd = document.getElementById('login-pwd').value;
+  if(!phone || !pwd){
+    showModal('Please enter phone number and password');
+    return;
+  }
+  goToPage('page-home');
+  document.getElementById('bottom-nav').style.display = 'flex';
+}
+
+function logout(){
+  goToPage('page-login');
+  document.getElementById('bottom-nav').style.display = 'none';
+}
+
+// Interactive Modal
+function showModal(text, title = 'Notice', showCancel = false, onConfirm = null){
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').textContent = text;
+  
+  const actions = document.getElementById('modal-actions');
+  actions.innerHTML = '';
+  
+  if(showCancel) {
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'modal-btn cancel';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.onclick = closeModal;
+    actions.appendChild(cancelBtn);
+  }
+  
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className = 'modal-btn confirm';
+  confirmBtn.textContent = 'OK';
+  confirmBtn.onclick = onConfirm ? onConfirm : closeModal;
+  actions.appendChild(confirmBtn);
+  
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal(e){
+  if(e && e.target !== e.currentTarget) return;
+  document.getElementById('modal').classList.remove('active');
+}
+
+// Carousel
+let bannerIndex = 0;
+setInterval(() => {
+  const slides = document.querySelectorAll('.banner-slide');
+  const dots = document.querySelectorAll('.banner-dot');
+  if(slides.length === 0) return;
+  slides[bannerIndex].classList.remove('active');
+  dots[bannerIndex].classList.remove('active');
+  bannerIndex = (bannerIndex + 1) % slides.length;
+  slides[bannerIndex].classList.add('active');
+  dots[bannerIndex].classList.add('active');
+}, 4000);
+
+// Initialize App
+renderHotProducts();
+renderProductList();
+renderDashboard();
+</script>
+</body>
+</html>
+
+```
+a
